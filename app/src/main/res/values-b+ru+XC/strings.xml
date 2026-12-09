@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BadPlayer</string>
+
+    <string name="home">Домъ</string>
+    <string name="albums">Съборьники</string>
+    <string name="search">Поискъ</string>
+    <string name="favorites">Избраньное</string>
+    <string name="settings">Устроенья</string>
+    <string name="shuffle">Размѣшати</string>
+    <string name="add">Приложити</string>
+    <string name="add_music">Приложити пѣсни</string>
+    <string name="ladybird">Ladybird</string>
+    <string name="browser_url_hint">Адресъ или поисковый запросъ</string>
+    <string name="browser_forward">Впередъ</string>
+    <string name="browser_reload">Обновити</string>
+    <string name="close">Затворити</string>
+    <string name="play_all">Слушати вси</string>
+    <string name="all_tracks">Вси пѣсни</string>
+    <string name="sort_by_album">По съборьникамъ</string>
+    <string name="sort_by_added">По приложению</string>
+    <string name="sort_ascending">По възрастанию</string>
+    <string name="sort_descending">По убыванию</string>
+    <string name="ai_search_title">Мудрый поискъ</string>
+    <string name="ai_search_hint">Опиши, что хощеши слышати</string>
+    <string name="ai_search_empty">Ничто не обрѣтеся. Потщися инако описати.</string>
+    <string name="ai_search_found">Обрѣтено: %1$d</string>
+    <string name="ai_example_like">яко у badactress</string>
+    <string name="ai_example_calm">покойное</string>
+    <string name="ai_example_sad">печальное</string>
+    <string name="ai_example_dance">веселое</string>
+    <string name="ai_example_night">для нощи</string>
+    <string name="library_empty">Книжница пуста или доступъ не данъ</string>
+    <string name="back">Вспять</string>
+    <string name="collapse_player">Съвернути плееръ</string>
+
+    <string name="no_track">Нѣсть трека</string>
+    <string name="no_title">Безъ названия</string>
+    <string name="choose_track">Изберите трекъ</string>
+    <string name="unknown_artist">Неизвѣстный исполнитель</string>
+    <string name="unknown_album">Безъ съборьника</string>
+    <string name="track">Трекъ</string>
+    <string name="track_number">Трекъ %1$d</string>
+    <string name="track_of">Трекъ %1$d изъ %2$d</string>
+    <string name="connect_error">Не съумѣхомъ плееръ прилучити</string>
+
+    <string name="song_word_one">пѣснь</string>
+    <string name="song_word_few">пѣсни</string>
+    <string name="song_word_many">пѣсней</string>
+
+    <string name="section_general">Обьщии</string>
+    <string name="section_appearance">Внѣшний видъ</string>
+    <string name="section_now_playing">Нынѣ играетъ</string>
+
+    <string name="language_title">Языкъ приложения</string>
+    <string name="language_subtitle">Изберите языкъ образа.</string>
+    <string name="theme_title">Тема приложения</string>
+    <string name="theme_subtitle">Свѣтлая, темная или устроение системы.</string>
+    <string name="smooth_corners_title">Гладкия округления</string>
+    <string name="smooth_corners_subtitle">Сложныя формы угловъ. Можетъ умалити быстроту на слабыхъ устройствахъ.</string>
+    <string name="disable_blur_title">Отключити дѣйства размытия</string>
+    <string name="disable_blur_subtitle">Бережение батареи и силъ во всемъ приложении.</string>
+    <string name="show_scrollbar_title">Показовати полосу прокручения</string>
+    <string name="show_scrollbar_subtitle">Боковая полоса въ спискахъ пѣния для скораго прокручения.</string>
+    <string name="show_bottom_bar_title">Показовати нижнюю полосу</string>
+    <string name="show_bottom_bar_subtitle">Хожение по раздѣламъ внизу образа. Аще скрыти, раздѣлы и устроения доступны знамениями сверху.</string>
+    <string name="more">Вяще</string>
+    <string name="frame_rate_title">Частота кадровъ</string>
+    <string name="frame_rate_subtitle">Скорость рисования образа.</string>
+    <string name="fps_60">60 FPS</string>
+    <string name="fps_120">120 FPS</string>
+    <string name="player_theme_title">Тема плеера</string>
+    <string name="player_theme_subtitle">Оформление плавающаго плеера.</string>
+    <string name="show_codec_info_title">Показовати кодекъ, битрейтъ и частоту</string>
+    <string name="show_codec_info_subtitle">Вѣсть о файлѣ подъ названиемъ трека.</string>
+
+    <string name="lang_system">Системный по обычаю</string>
+    <string name="lang_ru">Русьскый</string>
+    <string name="lang_uk">Украиньска</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ru_old">Русьскый древний</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Свѣтлая тема</string>
+    <string name="theme_dark">Темная тема</string>
+    <string name="player_theme_dynamic">Динамическая система</string>
+    <string name="player_theme_accent">Акцентный цвѣтъ</string>
+
+    <string name="reading_library">Чтение книжницы</string>
+    <string name="reading_old">На старыхъ версияхъ чтение внѣшняго хранилища</string>
+
+    <!-- Звукъ и Hi-Fi -->
+    <string name="section_sound">Звукъ</string>
+    <string name="hifi_mode_title">Hi-Fi режимъ</string>
+    <string name="hifi_mode_subtitle">Звукъ безъ обработки: дѣйства выключены, 24 бита не обрѣзаются, на USB-ЦАП въключается bit-perfect.</string>
+    <string name="crossfade_title">Кроссфейдъ</string>
+    <string name="crossfade_subtitle">Плавный преходъ между пѣснями.</string>
+    <string name="replaygain_title">ReplayGain</string>
+    <string name="replaygain_subtitle">Выравнивание громкости между пѣснями.</string>
+    <string name="equalizer_title">Эквалайзеръ</string>
+    <string name="equalizer_subtitle">Изменение частотъ.</string>
+    <string name="hifi_unavailable">Недоступно въ Hi-Fi образѣ.</string>
+    <string name="audio_stream_title">Нынѣшний потокъ</string>
+    <string name="audio_format_line">Форматъ: %1$s · %2$s · %3$s</string>
+    <string name="audio_usb_line">USB-ЦАП: %1$s</string>
+    <string name="usb_connected">прилученъ</string>
+    <string name="usb_not_found">не обрѣтенъ</string>
+    <string name="bit_perfect_line">Bit-perfect: %1$s</string>
+    <string name="state_on">въключенъ</string>
+    <string name="state_off">выключенъ</string>
+    <string name="value_none">—</string>
+    <string name="audio_rate_value">%1$s кГц</string>
+    <string name="audio_bitrate_value">%1$s кбит/с</string>
+</resources>
