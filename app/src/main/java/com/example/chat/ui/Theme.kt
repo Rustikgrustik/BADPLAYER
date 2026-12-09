@@ -186,11 +186,10 @@ fun AppBackground(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(
-                            MidPurple.copy(alpha = if (image != null) 0.72f else 1f),
-                            SoftPurple.copy(alpha = if (image != null) 0.82f else 1f),
-                            DeepPurple.copy(alpha = if (image != null) 0.92f else 1f)
-                        )
+                        0f to Color(0xFF2A0B44).copy(alpha = if (image != null) 0.78f else 1f),
+                        0.38f to Color(0xFF4B0082).copy(alpha = if (image != null) 0.55f else 1f),
+                        0.72f to Color(0xFF3A0B52).copy(alpha = if (image != null) 0.75f else 1f),
+                        1f to DeepPurple.copy(alpha = if (image != null) 0.95f else 1f)
                     )
                 )
         )

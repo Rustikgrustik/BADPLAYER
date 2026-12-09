@@ -132,6 +132,7 @@ fun PlayerSheetTopBar(
     Box(
         Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -221,6 +222,7 @@ fun PlayerContent(
         Column(
             Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
                 .padding(top = PlayerSheetHeaderHeight)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)

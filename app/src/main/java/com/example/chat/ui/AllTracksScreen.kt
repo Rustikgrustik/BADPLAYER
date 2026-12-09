@@ -61,7 +61,7 @@ fun AllTracksScreen(
     }
 
     Scaffold(
-        containerColor = Color.Black,
+        containerColor = Color.Transparent,
         contentColor = Color.White,
         topBar = {
             TopAppBar(
@@ -72,7 +72,7 @@ fun AllTracksScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Black,
+                    containerColor = Color.Transparent,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -83,7 +83,6 @@ fun AllTracksScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color.Black)
         ) {
             // Выбор поля сортировки: по альбомам / по дате добавления.
             Row(

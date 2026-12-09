@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -11,7 +13,9 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
@@ -79,6 +83,21 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         SettingsStore.init(this) // вызвать один раз до setContent
 
+        // Фон рисуем под системными панелями, чтобы градиент шёл от самого верха до низа.
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val darkBars = when (SettingsStore.theme) {
+            "light" -> false
+            "dark" -> true
+            else -> systemDark
+        }
+        val transparent = Color.TRANSPARENT
+        enableEdgeToEdge(
+            statusBarStyle = if (darkBars) SystemBarStyle.dark(transparent)
+            else SystemBarStyle.light(transparent, transparent),
+            navigationBarStyle = if (darkBars) SystemBarStyle.dark(transparent)
+            else SystemBarStyle.light(transparent, transparent)
+        )
+
         setContent {
             AppTheme {
                 LaunchedEffect(SettingsStore.frameRate) {
@@ -98,16 +117,21 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 Box(Modifier.fillMaxSize()) {
-                    MusicNavHost(
-                        artists = artists,
-                        tracks = tracks,
-                        nowPlaying = nowPlaying,
-                        onShuffle = { onShuffle() },
-                        onPlayPause = { onPlayPause() },
-                        onPlayTracks = playAndOpen,
-                        favoriteTracks = favoriteTracks,
-                        onBottomBarHeightChanged = { bottomBarHeightPx = it }
-                    )
+                    AppBackground(
+                        coverUri = nowPlaying?.artworkUri,
+                        coverData = nowPlaying?.artworkData
+                    ) {
+                        MusicNavHost(
+                            artists = artists,
+                            tracks = tracks,
+                            nowPlaying = nowPlaying,
+                            onShuffle = { onShuffle() },
+                            onPlayPause = { onPlayPause() },
+                            onPlayTracks = playAndOpen,
+                            favoriteTracks = favoriteTracks,
+                            onBottomBarHeightChanged = { bottomBarHeightPx = it }
+                        )
+                    }
 
                     val current = nowPlaying
                     if (current != null) {

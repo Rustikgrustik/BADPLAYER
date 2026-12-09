@@ -168,7 +168,6 @@ fun MusicNavHost(
                 Modifier
                     .fillMaxWidth()
                     .height(PlayerSheetHeaderHeight)
-                    .background(Color.Black)
             )
         }
 

@@ -78,16 +78,12 @@ fun ArtistsScreen(
     var showNavMenu by remember { mutableStateOf(false) }
     val isUkrainian = currentLanguageCode() == "uk"
 
-    AppBackground(
-        coverUri = nowPlaying?.artworkUri,
-        coverData = nowPlaying?.artworkData
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp)
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp)
-        ) {
             Box(Modifier.fillMaxWidth()) {
                 BrandHeader(
                     onClick = if (isUkrainian) {
@@ -198,7 +194,6 @@ fun ArtistsScreen(
                 0 -> ArtistsTab(artists, onArtistClick, onArtistPlay, Modifier.weight(1f))
                 else -> AlbumsTab(albums, onAlbumClick, Modifier.weight(1f))
             }
-        }
     }
 
     if (showSecretFeature) {
@@ -464,7 +459,7 @@ fun HomeNavBar(
 ) {
     NavigationBar(
         modifier = modifier,
-        containerColor = Color.Black,
+        containerColor = Color.Transparent,
         tonalElevation = 0.dp
     ) {
         NavigationBarItem(
