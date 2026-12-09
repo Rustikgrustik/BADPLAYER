@@ -2,7 +2,7 @@
 
 [![Android Build](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml/badge.svg)](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml)
 
-**Русский** · [English](README.en.md)
+**Русский** · [English](README.en.md) · [Українська](README.uk.md)
 
 Нативный музыкальный плеер для Android на Jetpack Compose и Media3.
 Тёмная фиолетовая тема, «стеклянные» карточки и фон из обложки текущего трека.

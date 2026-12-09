@@ -2,7 +2,7 @@
 
 [![Android Build](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml/badge.svg)](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml)
 
-[Русский](README.md) · **English**
+[Русский](README.md) · **English** · [Українська](README.uk.md)
 
 A native Android music player built with Jetpack Compose and Media3.
 Dark purple theme, glassmorphism cards and a background made from the current track's artwork.
