@@ -1,9 +1,23 @@
 # BADPLAYER
 
+[![Android Build](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml/badge.svg)](https://github.com/Rustikgrustik/BADPLAYER/actions/workflows/android.yml)
+
+**Русский** · [English](README.en.md)
+
 Нативный музыкальный плеер для Android на Jetpack Compose и Media3.
 Тёмная фиолетовая тема, «стеклянные» карточки и фон из обложки текущего трека.
 
 [Скачать APK](https://github.com/Rustikgrustik/BADPLAYER/releases/latest)
+
+## Скриншоты
+
+| Главная | Плеер | Альбомы |
+|:---:|:---:|:---:|
+| ![Главная](docs/screenshots/home.png) | ![Плеер](docs/screenshots/player.png) | ![Альбомы](docs/screenshots/albums.png) |
+
+| Все треки | Настройки | Ladybird |
+|:---:|:---:|:---:|
+| ![Все треки](docs/screenshots/tracks.png) | ![Настройки](docs/screenshots/settings.png) | ![Браузер](docs/screenshots/browser.png) |
 
 ## Возможности
 
@@ -46,6 +60,11 @@ sdk.dir=C:\\Android\\Sdk
 
 Для release-сборки добавьте свой keystore и настройте `signingConfigs` в `app/build.gradle.kts`.
 
+## GitHub Actions
+
+На каждый push в `main` и на pull request workflow **Android Build** собирает debug APK.
+Готовый файл доступен в разделе [Actions](https://github.com/Rustikgrustik/BADPLAYER/actions) как артефакт `BADPLAYER-debug`.
+
 ## Структура проекта
 
 ```
@@ -66,3 +85,7 @@ app/src/main/java/com/example/chat/
 ## Лицензия
 
 [MIT](LICENSE)
+
+---
+
+Проект разработан с помощью [OpenCode](https://opencode.ai) — AI-агента для разработки в терминале.
