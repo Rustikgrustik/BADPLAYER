@@ -27,3 +27,7 @@ keystore.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Error reporting artifacts
+ERROR_REPORT.md
+build.log
