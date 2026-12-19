@@ -1,6 +1,10 @@
 package com.example.chat.ui
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -42,6 +47,7 @@ fun MusicNavHost(
     onBottomBarHeightChanged: (Int) -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = (currentRoute == null || currentRoute == "artists") && SettingsStore.showBottomBar
@@ -94,7 +100,7 @@ fun MusicNavHost(
                         onAlbumClick = { album -> navController.navigate("album/${Uri.encode(album.name)}") },
                         onShuffle = onShuffle,
                         onPlayPause = onPlayPause,
-                        onBrowserClick = { navController.navigate("browser") },
+                        onBrowserClick = { launchLadybird(context) },
                         onFavoritesClick = { navController.navigate("favorites") },
                         onTabSelected = { selectedTab = it },
                         onAllTracksClick = { navController.navigate("all_tracks") },
@@ -137,10 +143,6 @@ fun MusicNavHost(
                     SettingsScreen(onBack = { navController.popBackStack() })
                 }
 
-                composable("browser") {
-                    BrowserScreen(onBack = { navController.popBackStack() })
-                }
-
                 composable("all_tracks") {
                     AllTracksScreen(
                         tracks = tracks,
@@ -181,6 +183,21 @@ fun MusicNavHost(
             )
         }
     }
+}
+
+private fun launchLadybird(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.ladybird_requires_android_11),
+            Toast.LENGTH_LONG
+        ).show()
+        return
+    }
+    val intent = Intent()
+        .setClassName(context.packageName, "org.serenityos.ladybird.LadybirdActivity")
+        .putExtra("org.serenityos.ladybird.extra.FROM_PLAYER", true)
+    context.startActivity(intent)
 }
 
 private fun tracksByArtist(tracks: List<Track>, name: String): List<Track> =
