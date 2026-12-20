@@ -85,7 +85,6 @@ app/src/main/
 
 - The built-in browser runs on the real Ladybird engine: the Android port [kleops9/ladybird-android](https://github.com/kleops9/ladybird-android) (Vedalia 0.4.1, BSD-2-Clause) is integrated into the app. The engine's native libraries live in `app/src/main/jniLibs/arm64-v8a` and are built for `arm64-v8a` only, so the browser is available on Android 11+ with a 64-bit ARM CPU; other devices show a message.
 - The `com.example.chat` package name is historical. It is kept for compatibility with existing installations.
-- Release APKs are signed with a debug certificate and are intended for personal installation. Publishing to Google Play requires a separate release key.
 
 ## License
 

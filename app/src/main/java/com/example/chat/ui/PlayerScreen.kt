@@ -1,10 +1,10 @@
 package com.example.chat.ui
 
+import android.content.Context
+import android.media.AudioManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -14,7 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -23,6 +25,9 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.example.chat.R
 import com.example.chat.Track
+import com.example.chat.settings.SettingsStore
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 enum class RepeatMode { OFF, ALL, ONE }
 
@@ -50,7 +55,7 @@ fun PlayerModeBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        shape = CircleShape,
+        shape = RectangleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest
     ) {
         Row(
@@ -102,11 +107,11 @@ private fun ModeButton(
     else
         MaterialTheme.colorScheme.onSurfaceVariant
 
-    // Внутренние кнопки скруглённые, а не круглые, как на скриншоте
+    // В плеере нет скруглений: кнопки прямоугольные.
     Surface(
         onClick = onClick,
         modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RectangleShape,
         color = container
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -132,7 +137,6 @@ fun PlayerSheetTopBar(
     Box(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -218,11 +222,27 @@ fun PlayerContent(
     val hasTrack = controller?.mediaItemCount?.let { it > 0 } == true || nowPlaying != null
     val canSeek = safeDuration > 0
 
+    // Громкость медиа: слайдер двигает системную громкость, кнопки громкости - слайдер
+    val context = LocalContext.current
+    val audioManager = remember(context) {
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
+    val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+    var volume by remember {
+        mutableFloatStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume)
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val current = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume
+            if (current != volume) volume = current
+            delay(300)
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(PlayerGradient))) {
         Column(
             Modifier
                 .fillMaxSize()
-                .navigationBarsPadding()
                 .padding(top = PlayerSheetHeaderHeight)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
@@ -231,12 +251,20 @@ fun PlayerContent(
         ) {
             Spacer(Modifier.height(8.dp))
 
+            val artworkShape = RectangleShape
+
             Surface(
                 Modifier.size(280.dp),
-                shape = if (SettingsSmoothCorners.current) RoundedCornerShape(32.dp) else RoundedCornerShape(6.dp),
+                shape = artworkShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest
             ) {
-                Avatar(size = 280.dp, artworkUri = nowPlaying?.artworkUri, artworkData = nowPlaying?.artworkData, name = nowPlaying?.artist)
+                Avatar(
+                    size = 280.dp,
+                    artworkUri = nowPlaying?.artworkUri,
+                    artworkData = nowPlaying?.artworkData,
+                    name = nowPlaying?.artist,
+                    shape = artworkShape
+                )
             }
 
             Spacer(Modifier.height(24.dp))
@@ -251,6 +279,7 @@ fun PlayerContent(
             )
             Text(
                 nowPlaying?.artist?.takeIf { it.isNotBlank() } ?: stringResource(R.string.choose_track),
+                style = artistGlowStyle(MaterialTheme.typography.bodyMedium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -279,36 +308,101 @@ fun PlayerContent(
 
             Spacer(Modifier.height(20.dp))
 
-            Slider(
-                value = shownPosition.coerceIn(0, safeDuration.coerceAtLeast(1)).toFloat(),
-                onValueChange = { v -> seeking = true; seekMs = v.toLong().coerceIn(0, safeDuration) },
-                onValueChangeFinished = {
-                    seeking = false
-                    if (canSeek) onSeek(seekMs.coerceIn(0, safeDuration))
-                },
-                valueRange = 0f..(safeDuration.coerceAtLeast(1)).toFloat(),
-                enabled = canSeek,
-                colors = SliderDefaults.colors(
-                    activeTrackColor = PurePurple,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.28f),
-                    thumbColor = PurePurple,
-                    activeTickColor = Color.White,
-                    inactiveTickColor = Color.White.copy(alpha = 0.4f)
+            if (SettingsStore.candleProgress) {
+                WaxBurnProgress(
+                    progress = if (durationMs > 0)
+                        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                    else 0f,
+                    isPlaying = nowPlaying?.isPlaying == true,
+                    onSeek = { fraction ->
+                        if (canSeek) onSeek((fraction * durationMs.toFloat()).toLong().coerceIn(0, durationMs))
+                    }
                 )
-            )
 
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(fmt(shownPosition), color = Color.White)
-                Text(fmt(safeDuration), color = Color.White)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(fmt(positionMs), color = Lavender.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+                    Text("-" + fmt((durationMs - positionMs).coerceAtLeast(0L)), color = Lavender.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            } else {
+                Slider(
+                    value = shownPosition.coerceIn(0, safeDuration.coerceAtLeast(1)).toFloat(),
+                    onValueChange = { v -> seeking = true; seekMs = v.toLong().coerceIn(0, safeDuration) },
+                    onValueChangeFinished = {
+                        seeking = false
+                        if (canSeek) onSeek(seekMs.coerceIn(0, safeDuration))
+                    },
+                    valueRange = 0f..(safeDuration.coerceAtLeast(1)).toFloat(),
+                    enabled = canSeek,
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = PurePurple,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.28f),
+                        thumbColor = PurePurple,
+                        activeTickColor = Color.White,
+                        inactiveTickColor = Color.White.copy(alpha = 0.4f)
+                    )
+                )
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(fmt(shownPosition), color = Color.White)
+                    Text(fmt(safeDuration), color = Color.White)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.VolumeDown,
+                    contentDescription = "Громкость",
+                    tint = Lavender.copy(alpha = 0.85f),
+                    modifier = Modifier.size(20.dp)
+                )
+                Slider(
+                    value = volume,
+                    onValueChange = { v ->
+                        volume = v
+                        audioManager.setStreamVolume(
+                            AudioManager.STREAM_MUSIC,
+                            (v * maxVolume).roundToInt(),
+                            0
+                        )
+                    },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    colors = SliderDefaults.colors(
+                        activeTrackColor = PurePurple,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.28f),
+                        thumbColor = PurePurple,
+                        activeTickColor = Color.White,
+                        inactiveTickColor = Color.White.copy(alpha = 0.4f)
+                    )
+                )
+                Icon(
+                    Icons.Default.VolumeUp,
+                    contentDescription = null,
+                    tint = Lavender.copy(alpha = 0.85f),
+                    modifier = Modifier.size(20.dp)
+                )
             }
 
             Spacer(Modifier.height(20.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FilledTonalIconButton(onClick = onPrev, enabled = hasTrack) {
+                PlayerControlButton(
+                    onClick = onPrev,
+                    enabled = hasTrack,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(Icons.Default.SkipPrevious, null)
                 }
-                FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(72.dp)) {
+                PlayerControlButton(
+                    onClick = onPlayPause,
+                    filled = true,
+                    modifier = Modifier.size(72.dp)
+                ) {
                     if (nowPlaying?.buffering == true) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
@@ -322,7 +416,11 @@ fun PlayerContent(
                         )
                     }
                 }
-                FilledTonalIconButton(onClick = onNext, enabled = hasTrack) {
+                PlayerControlButton(
+                    onClick = onNext,
+                    enabled = hasTrack,
+                    modifier = Modifier.size(48.dp)
+                ) {
                     Icon(Icons.Default.SkipNext, null)
                 }
             }
@@ -339,12 +437,40 @@ fun PlayerContent(
     }
 }
 
+/** Кнопка управления воспроизведением без скруглений. */
+@Composable
+private fun PlayerControlButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    filled: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val container = if (filled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (filled) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = RectangleShape,
+        color = if (enabled) container else container.copy(alpha = 0.4f),
+        contentColor = if (enabled) contentColor else contentColor.copy(alpha = 0.6f)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
+        }
+    }
+}
+
 private fun fmt(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
-}
-
-/** Чтобы не зависеть от порядка import; читаем текущую настройку. */
-private object SettingsSmoothCorners {
-    val current: Boolean get() = com.example.chat.settings.SettingsStore.smoothCorners
 }

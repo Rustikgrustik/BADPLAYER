@@ -192,7 +192,7 @@ private fun TrackResultRow(track: Track, onClick: () -> Unit) {
                 artistLabel(track.artist),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = artistGlowStyle(MaterialTheme.typography.bodySmall),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

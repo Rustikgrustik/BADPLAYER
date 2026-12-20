@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BadPlayer</string>
+    <string name="app_name">BADPLAYER</string>
 
     <string name="home">Главная</string>
     <string name="albums">Альбомы</string>
@@ -96,8 +96,6 @@
     <string name="crossfade_subtitle">Плавный переход между треками.</string>
     <string name="replaygain_title">ReplayGain</string>
     <string name="replaygain_subtitle">Выравнивание громкости между треками.</string>
-    <string name="equalizer_title">Эквалайзер</string>
-    <string name="equalizer_subtitle">Изменение частотной характеристики.</string>
     <string name="hifi_unavailable">Недоступно в Hi-Fi режиме.</string>
     <string name="audio_stream_title">Текущий поток</string>
     <string name="audio_format_line">Формат: %1$s · %2$s · %3$s</string>
@@ -497,4 +495,52 @@
     <string name="rename_note_title">Ladybird for Android is now Vedalia</string>
     <string name="rename_note_text">It\'s the same browser, with your tabs, bookmarks and settings, under a new name and icon.\n\nThe name comes from the vedalia, the ladybird brought to California in the 1880s to save the citrus crop from pests.</string>
     <string name="ladybird_requires_android_11">Ladybird requires Android 11 or newer</string>
+    <!-- BADPLAYER features -->
+    <string name="candle_progress_title">Прогресс в виде свечи</string>
+    <string name="candle_progress_subtitle">Отключите, чтобы вернуть обычный ползунок</string>
+    <string name="transfer_settings_title">Обмен треками</string>
+    <string name="transfer_settings_subtitle">Передача по Wi-Fi между телефоном и ПК.</string>
+    <string name="transfer_title">Обмен</string>
+    <string name="transfer_this_device">Это устройство</string>
+    <string name="transfer_wait_network">Нет подключения к Wi-Fi</string>
+    <string name="transfer_receive">Принимать треки</string>
+    <string name="transfer_server_on">Приём включён · порт %1$d</string>
+    <string name="transfer_server_off">Приём выключен</string>
+    <string name="transfer_same_wifi">Оба устройства должны быть в одной Wi-Fi сети.</string>
+    <string name="transfer_devices">Устройства</string>
+    <string name="transfer_searching">Ищу устройства в сети…</string>
+    <string name="transfer_manual_hint">IP или IP:порт</string>
+    <string name="transfer_manual_name">Вручную</string>
+    <string name="transfer_bad_address">Введи адрес вида 192.168.0.5 или 192.168.0.5:53991</string>
+    <string name="transfer_add">Добавить</string>
+    <string name="transfer_tracks">Треки для отправки</string>
+    <string name="transfer_select_all">Выбрать все</string>
+    <string name="transfer_clear">Снять</string>
+    <string name="transfer_selected_count">Выбрано: %1$d</string>
+    <string name="transfer_no_tracks">В библиотеке пока нет треков.</string>
+    <string name="transfer_target">Отправка на: %1$s</string>
+    <string name="transfer_send">Отправить (%1$d)</string>
+    <string name="transfer_sending">Отправка %1$d из %2$d: %3$s</string>
+    <string name="transfer_sent">Отправлено: %1$d из %2$d</string>
+    <string name="transfer_failed">ошибок: %1$d</string>
+    <string name="transfer_no_target">Сначала выбери устройство</string>
+    <string name="transfer_incoming_title">Входящая передача</string>
+    <string name="transfer_incoming_one">%1$s передаёт трек «%2$s»</string>
+    <string name="transfer_incoming_many">%1$s передаёт треки: «%2$s» и ещё %3$d</string>
+    <string name="transfer_accept">Принять</string>
+    <string name="transfer_decline">Отклонить</string>
+    <string name="transfer_channel_name">Входящие треки</string>
+    <string name="transfer_received_title">Трек получен</string>
+    <string name="transfer_received_text">«%1$s» сохранён в Музыку/BADPLAYER</string>
+    <string name="transfer_err_receiving_disabled">Получатель отключил приём треков</string>
+    <string name="transfer_err_declined">Получатель отклонил передачу</string>
+    <string name="transfer_err_timeout">Получатель не ответил</string>
+    <string name="transfer_err_busy">Получатель занят другой передачей</string>
+    <string name="transfer_err_prepare">Не удалось договориться о передаче</string>
+    <string name="transfer_err_not_ready">Приложение не готово к передаче</string>
+    <string name="transfer_send_to_title">Отправить трек</string>
+    <string name="transfer_send_to_hint">Кому отправить?</string>
+    <string name="transfer_send_one">Отправить</string>
+    <string name="transfer_waiting_accept">Ждём подтверждения на другом устройстве…</string>
+    <string name="transfer_cancel">Отмена</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BadPlayer</string>
+    <string name="app_name">BADPLAYER</string>
 
     <string name="home">Домъ</string>
     <string name="albums">Съборьники</string>
@@ -96,8 +96,6 @@
     <string name="crossfade_subtitle">Плавный преходъ между пѣснями.</string>
     <string name="replaygain_title">ReplayGain</string>
     <string name="replaygain_subtitle">Выравнивание громкости между пѣснями.</string>
-    <string name="equalizer_title">Эквалайзеръ</string>
-    <string name="equalizer_subtitle">Изменение частотъ.</string>
     <string name="hifi_unavailable">Недоступно въ Hi-Fi образѣ.</string>
     <string name="audio_stream_title">Нынѣшний потокъ</string>
     <string name="audio_format_line">Форматъ: %1$s · %2$s · %3$s</string>
@@ -111,4 +109,26 @@
     <string name="audio_rate_value">%1$s кГц</string>
     <string name="audio_bitrate_value">%1$s кбит/с</string>
     <string name="ladybird_requires_android_11">Для Ladybird нужен Android 11 или новее</string>
+    <!-- BADPLAYER features -->
+    <string name="candle_progress_title">Прогрессъ въ видѣ свѣчи</string>
+    <string name="candle_progress_subtitle">Отключите, дабы возвратить обыкновенный ползунокъ</string>
+    <string name="transfer_incoming_title">Входящая передача</string>
+    <string name="transfer_incoming_one">%1$s передаётъ трекъ «%2$s»</string>
+    <string name="transfer_incoming_many">%1$s передаётъ треки: «%2$s» и ещё %3$d</string>
+    <string name="transfer_accept">Приняти</string>
+    <string name="transfer_decline">Отклонити</string>
+    <string name="transfer_channel_name">Входящія треки</string>
+    <string name="transfer_received_title">Трекъ полученъ</string>
+    <string name="transfer_received_text">«%1$s» сбережёнъ въ Музыку/BADPLAYER</string>
+    <string name="transfer_err_receiving_disabled">Получатель отключилъ приёмъ трековъ</string>
+    <string name="transfer_err_declined">Получатель отклонилъ передачу</string>
+    <string name="transfer_err_timeout">Получатель не отвѣтилъ</string>
+    <string name="transfer_err_busy">Получатель занятъ иною передачею</string>
+    <string name="transfer_err_prepare">Не удалося условитися о передачѣ</string>
+    <string name="transfer_err_not_ready">Приложеніе не готово къ передачѣ</string>
+    <string name="transfer_send_to_title">Послати пѣснь</string>
+    <string name="transfer_send_to_hint">Кому послати?</string>
+    <string name="transfer_send_one">Послати</string>
+    <string name="transfer_waiting_accept">Ждемъ потверженія на иномъ устройствѣ…</string>
+    <string name="transfer_cancel">Отмѣна</string>
 </resources>

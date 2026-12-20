@@ -24,7 +24,7 @@ object SettingsStore {
     private val _hiFiMode = mutableStateOf(false)
     private val _crossfade = mutableStateOf(true)
     private val _replayGain = mutableStateOf(true)
-    private val _equalizer = mutableStateOf(false)
+    private val _candleProgress = mutableStateOf(true)
 
     val language: String get() = _language.value
     val theme: String get() = _theme.value
@@ -38,7 +38,7 @@ object SettingsStore {
     val hiFiMode: Boolean get() = _hiFiMode.value
     val crossfade: Boolean get() = _crossfade.value
     val replayGain: Boolean get() = _replayGain.value
-    val equalizer: Boolean get() = _equalizer.value
+    val candleProgress: Boolean get() = _candleProgress.value
 
     /** Вызвать один раз в MainActivity.onCreate до setContent. */
     fun init(context: Context) {
@@ -62,7 +62,7 @@ object SettingsStore {
         _hiFiMode.value = prefs.getBoolean("hiFiMode", false)
         _crossfade.value = prefs.getBoolean("crossfade", true)
         _replayGain.value = prefs.getBoolean("replayGain", true)
-        _equalizer.value = prefs.getBoolean("equalizer", false)
+        _candleProgress.value = prefs.getBoolean("candleProgress", true)
 
         AppCompatDelegate.setApplicationLocales(
             if (_language.value == "system") LocaleListCompat.getEmptyLocaleList()
@@ -134,9 +134,9 @@ object SettingsStore {
         prefs.edit().putBoolean("replayGain", value).apply()
     }
 
-    fun setEqualizer(value: Boolean) {
-        _equalizer.value = value
-        prefs.edit().putBoolean("equalizer", value).apply()
+    fun setCandleProgress(value: Boolean) {
+        _candleProgress.value = value
+        prefs.edit().putBoolean("candleProgress", value).apply()
     }
 
     /** Эффекты разрешены, только если Hi-Fi режим выключен. */

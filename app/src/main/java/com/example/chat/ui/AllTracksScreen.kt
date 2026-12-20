@@ -1,7 +1,8 @@
 package com.example.chat.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,7 +38,8 @@ private enum class TrackSortMode { ALBUM, ADDED }
 fun AllTracksScreen(
     tracks: List<Track>,
     onPlayTracks: (List<Track>, Int) -> Unit,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onTrackLongClick: ((Track) -> Unit)? = null
 ) {
     var sortMode by rememberSaveable { mutableStateOf(TrackSortMode.ALBUM) }
     var ascending by rememberSaveable { mutableStateOf(true) }
@@ -61,7 +63,7 @@ fun AllTracksScreen(
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = Color.Black,
         contentColor = Color.White,
         topBar = {
             TopAppBar(
@@ -72,7 +74,7 @@ fun AllTracksScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
+                    containerColor = Color.Black,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -83,6 +85,7 @@ fun AllTracksScreen(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .background(Color.Black)
         ) {
             // Выбор поля сортировки: по альбомам / по дате добавления.
             Row(
@@ -133,7 +136,11 @@ fun AllTracksScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     itemsIndexed(sorted) { index, track ->
-                        AllTrackRow(track) { onPlayTracks(sorted, index) }
+                        AllTrackRow(
+                            track = track,
+                            onClick = { onPlayTracks(sorted, index) },
+                            onLongClick = { onTrackLongClick?.invoke(track) }
+                        )
                     }
                 }
             }
@@ -141,13 +148,14 @@ fun AllTracksScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AllTrackRow(track: Track, onClick: () -> Unit) {
+private fun AllTrackRow(track: Track, onClick: () -> Unit, onLongClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -167,7 +175,7 @@ private fun AllTrackRow(track: Track, onClick: () -> Unit) {
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = artistGlowStyle(MaterialTheme.typography.bodySmall),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

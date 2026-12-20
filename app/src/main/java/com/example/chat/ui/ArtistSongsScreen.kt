@@ -1,5 +1,7 @@
 package com.example.chat.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -10,14 +12,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.chat.R
 import com.example.chat.Track
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun TrackListScreen(
     title: String,
@@ -25,13 +26,12 @@ fun TrackListScreen(
     onTrackClick: (List<Track>, Int) -> Unit,
     onBack: () -> Unit,
     subtitle: String? = null,
-    showArtistInRows: Boolean = false
+    showArtistInRows: Boolean = false,
+    onTrackLongClick: ((Track) -> Unit)? = null
 ) {
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 title = {
                     Column {
                         Text(
@@ -90,8 +90,12 @@ fun TrackListScreen(
             ) {
                 itemsIndexed(tracks, key = { _, track -> track.url }) { index, track ->
                     Card(
-                        onClick = { onTrackClick(tracks, index) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable(
+                                onClick = { onTrackClick(tracks, index) },
+                                onLongClick = onTrackLongClick?.let { callback -> { callback(track) } }
+                            ),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -99,17 +103,21 @@ fun TrackListScreen(
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(track.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
-                                val secondary = if (showArtistInRows) {
+                                val albumName = track.album.takeIf { it.isNotBlank() && !it.equals("<unknown>", true) }
+                                val secondary = if (showArtistInRows || albumName == null) {
                                     artistLabel(track.artist)
                                 } else {
-                                    track.album.takeIf { it.isNotBlank() && !it.equals("<unknown>", true) }
-                                        ?: artistLabel(track.artist)
+                                    albumName
                                 }
                                 Text(
                                     secondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = if (showArtistInRows || albumName == null) {
+                                        artistGlowStyle(MaterialTheme.typography.bodySmall)
+                                    } else {
+                                        MaterialTheme.typography.bodySmall
+                                    },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

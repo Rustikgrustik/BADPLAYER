@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -30,7 +29,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onTransferClick: () -> Unit = {}) {
     val s = SettingsStore
     var dialog by remember { mutableStateOf<String?>(null) }
 
@@ -57,12 +56,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) } }
             )
         }
     ) { padding ->
@@ -70,6 +67,28 @@ fun SettingsScreen(onBack: () -> Unit) {
             item { SectionTitle(stringResource(R.string.section_general)) }
             item {
                 ChoiceRow(Icons.Default.Language, stringResource(R.string.language_title), stringResource(R.string.language_subtitle), languageOptions.label(s.language)) { dialog = "lang" }
+            }
+            item {
+                SettingsCard {
+                    Row(
+                        Modifier
+                            .clickable(onClick = onTransferClick)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.SwapHoriz, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.transfer_settings_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.transfer_settings_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
 
             item { SectionTitle(stringResource(R.string.section_appearance)) }
@@ -122,21 +141,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                     enabled = s.effectsAllowed
                 )
             }
-            item {
-                SwitchRow(
-                    icon = Icons.Default.Equalizer,
-                    title = stringResource(R.string.equalizer_title),
-                    subtitle = if (s.hiFiMode) stringResource(R.string.hifi_unavailable) else stringResource(R.string.equalizer_subtitle),
-                    checked = s.equalizer && s.effectsAllowed,
-                    onChange = { if (s.effectsAllowed) s.setEqualizer(it) },
-                    enabled = s.effectsAllowed
-                )
-            }
             item { AudioInfoCard() }
 
             item { SectionTitle(stringResource(R.string.section_now_playing)) }
             item {
                 ChoiceRow(Icons.Default.PlayCircle, stringResource(R.string.player_theme_title), stringResource(R.string.player_theme_subtitle), playerThemeOptions.label(s.playerTheme)) { dialog = "player" }
+            }
+            item {
+                SwitchRow(Icons.Default.Whatshot, stringResource(R.string.candle_progress_title), stringResource(R.string.candle_progress_subtitle), s.candleProgress, s::setCandleProgress)
             }
             item {
                 SwitchRow(Icons.Default.Info, stringResource(R.string.show_codec_info_title), stringResource(R.string.show_codec_info_subtitle), s.showCodecInfo, s::setShowCodecInfo)

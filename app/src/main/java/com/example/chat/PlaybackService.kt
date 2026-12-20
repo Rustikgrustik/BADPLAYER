@@ -12,6 +12,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -25,8 +28,8 @@ import com.example.chat.audio.HiFiStatus
  *
  * MediaSessionService сам показывает медиа-уведомление, поддерживает
  * управление с экрана блокировки, из шторки и с Bluetooth-гарнитуры.
- * Название, исполнитель и обложка текущего трека передаются системе,
- * поэтому они видны в уведомлении и на экране блокировки.
+ * В систему (уведомление, локскрин, MediaSession) метаданные трека
+ * не передаются — только управление воспроизведением.
  */
 @SuppressLint("UnsafeOptInUsageError")
 class PlaybackService : MediaSessionService() {
@@ -139,7 +142,7 @@ class PlaybackService : MediaSessionService() {
             pendingFlags = pendingFlags or PendingIntent.FLAG_IMMUTABLE
         }
 
-        return MediaSession.Builder(this, player)
+        return MediaSession.Builder(this, MetadataFreePlayer(player))
             .setSessionActivity(
                 PendingIntent.getActivity(this, 0, contentIntent, pendingFlags)
             )
@@ -184,7 +187,7 @@ class PlaybackService : MediaSessionService() {
         if (wasPlaying) newPlayer.play()
 
         exoPlayer = newPlayer
-        session.setPlayer(newPlayer)
+        session.setPlayer(MetadataFreePlayer(newPlayer))
         old.release()
 
         updateAudioOutput()
@@ -205,5 +208,21 @@ class PlaybackService : MediaSessionService() {
 
     private fun updateAudioFormat() {
         HiFiStatus.audioFormat = exoPlayer?.audioFormat
+    }
+
+    /**
+     * ExoPlayer сам подмешивает в getMediaMetadata() теги из файла (ID3 и т.п.),
+     * даже если MediaItem создан с пустыми метаданными. Эта обёртка скрывает их
+     * от MediaSession, поэтому в системе нет ни названия, ни исполнителя, ни обложки.
+     */
+    @SuppressLint("UnsafeOptInUsageError")
+    private class MetadataFreePlayer(player: Player) : ForwardingPlayer(player) {
+        override fun getMediaMetadata(): MediaMetadata = MediaMetadata.EMPTY
+
+        override fun getCurrentMediaItem(): MediaItem? =
+            super.getCurrentMediaItem()
+                ?.buildUpon()
+                ?.setMediaMetadata(MediaMetadata.EMPTY)
+                ?.build()
     }
 }

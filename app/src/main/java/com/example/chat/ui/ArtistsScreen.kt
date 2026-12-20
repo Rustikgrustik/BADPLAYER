@@ -21,13 +21,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -35,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.chat.R
+import com.example.chat.isUnknownArtist
+import com.example.chat.repairMojibake
 import com.example.chat.settings.SettingsStore
 
 private val GlassPurpleTop = Color(0xCC7A3CFF)
@@ -78,12 +84,16 @@ fun ArtistsScreen(
     var showNavMenu by remember { mutableStateOf(false) }
     val isUkrainian = currentLanguageCode() == "uk"
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp)
+    AppBackground(
+        coverUri = nowPlaying?.artworkUri,
+        coverData = nowPlaying?.artworkData
     ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+        ) {
             Box(Modifier.fillMaxWidth()) {
                 BrandHeader(
                     onClick = if (isUkrainian) {
@@ -194,6 +204,7 @@ fun ArtistsScreen(
                 0 -> ArtistsTab(artists, onArtistClick, onArtistPlay, Modifier.weight(1f))
                 else -> AlbumsTab(albums, onAlbumClick, Modifier.weight(1f))
             }
+        }
     }
 
     if (showSecretFeature) {
@@ -283,7 +294,7 @@ fun ArtistCard(artist: ArtistItem, onClick: () -> Unit, onPlay: () -> Unit = {})
             Avatar(size = 64.dp, artworkUri = artist.artworkUri, name = artist.name)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(artistLabel(artist.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(artistLabel(artist.name), style = artistGlowStyle(MaterialTheme.typography.titleMedium), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${artist.songCount} ${songWord(artist.songCount)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(8.dp))
@@ -302,7 +313,13 @@ fun ArtistCard(artist: ArtistItem, onClick: () -> Unit, onPlay: () -> Unit = {})
 }
 
 @Composable
-fun Avatar(size: Dp, artworkUri: String? = null, artworkData: ByteArray? = null, name: String? = null) {
+fun Avatar(
+    size: Dp,
+    artworkUri: String? = null,
+    artworkData: ByteArray? = null,
+    name: String? = null,
+    shape: Shape = CircleShape
+) {
     val px = with(LocalDensity.current) { size.roundToPx() }
     val isTrackUri = !artworkUri.isNullOrBlank() && ArtworkLoader.isTrackUri(artworkUri)
     val embedded = if (isTrackUri) {
@@ -311,36 +328,48 @@ fun Avatar(size: Dp, artworkUri: String? = null, artworkData: ByteArray? = null,
         null
     }
 
-    Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
+    val imageData = artworkData?.takeIf { it.isNotEmpty() }
+    Box(Modifier.size(size).clip(shape), contentAlignment = Alignment.Center) {
+        // Буква исполнителя — всегда подложка: если обложка не загрузилась,
+        // Coil покажет прозрачную картинку поверх неё, и буква останется видна.
+        LetterAvatar(name, size)
         when {
-            artworkData != null ->
-                AsyncImage(model = artworkData, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            imageData != null ->
+                AsyncImage(model = imageData, contentDescription = null, modifier = Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop)
             embedded != null ->
-                Image(bitmap = embedded, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Image(bitmap = embedded, contentDescription = null, modifier = Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop)
             // Аудио-адрес Coil не декодирует: без встроенной картинки остаётся буква.
             !isTrackUri && !artworkUri.isNullOrBlank() ->
-                AsyncImage(model = artworkUri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else ->
-                LetterAvatar(name, size)
+                AsyncImage(model = artworkUri, contentDescription = null, modifier = Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop)
         }
     }
 }
 
-/** Цветная буква, когда обложки нет. */
+/** Подсветка текста исполнителя трека: мягкое голубое свечение вокруг букв. */
+fun artistGlowStyle(base: TextStyle): TextStyle =
+    base.copy(shadow = Shadow(color = Color(0xFF9FD4FF), offset = Offset.Zero, blurRadius = 10f))
+
+/** Цветная буква исполнителя, когда обложки нет. */
 @Composable
 private fun LetterAvatar(name: String?, size: Dp) {
-    val letter = name?.trim()?.firstOrNull()?.uppercase() ?: "?"
-    val hue = (((name ?: "?").hashCode() and 0x7fffffff) % 360).toFloat()
+    val raw = repairMojibake(name.orEmpty()).trim()
+    val letter = when {
+        raw.isBlank() -> "?"
+        isUnknownArtist(raw) ->
+            stringResource(R.string.unknown_artist).trim().firstOrNull()?.uppercase() ?: "?"
+        else -> raw.trimStart('"', '\'', '«', '“', '<', ' ').firstOrNull()?.uppercase() ?: "?"
+    }
     Box(
         Modifier
             .fillMaxSize()
             .background(
                 Brush.linearGradient(
-                    listOf(Color.hsv(hue, 0.55f, 0.95f), Color.hsv((hue + 40f) % 360f, 0.70f, 0.60f))
+                    listOf(Color(0xFF2F6BFF), Color(0xFF1447C8))
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
+        // Буква обычная, без свечения: подсвечивается аватарка целиком (см. Avatar).
         Text(
             letter,
             color = Color.White,
@@ -407,8 +436,8 @@ fun GlassMiniPlayer(
                 )
                 Text(
                     artist,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GlassIcon.copy(alpha = 0.7f),
+                    style = artistGlowStyle(MaterialTheme.typography.bodySmall),
+                    color = GlassIcon.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -459,7 +488,7 @@ fun HomeNavBar(
 ) {
     NavigationBar(
         modifier = modifier,
-        containerColor = Color.Transparent,
+        containerColor = Color.Black,
         tonalElevation = 0.dp
     ) {
         NavigationBarItem(

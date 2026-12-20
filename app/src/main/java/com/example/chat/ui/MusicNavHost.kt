@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,6 +53,8 @@ fun MusicNavHost(
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = (currentRoute == null || currentRoute == "artists") && SettingsStore.showBottomBar
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var trackToSend by remember { mutableStateOf<Track?>(null) }
+    val onTrackLongClick: (Track) -> Unit = { track -> trackToSend = track }
 
     LaunchedEffect(showBottomBar) {
         if (!showBottomBar) onBottomBarHeightChanged(0)
@@ -119,7 +122,8 @@ fun MusicNavHost(
                         subtitle = if (artistTracks.isEmpty()) null else "${artistTracks.size} ${songWord(artistTracks.size)}",
                         tracks = artistTracks,
                         onTrackClick = { list, index -> onPlayTracks(list, index) },
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onTrackLongClick = onTrackLongClick
                     )
                 }
 
@@ -135,19 +139,28 @@ fun MusicNavHost(
                         tracks = albumTracks,
                         onTrackClick = { list, index -> onPlayTracks(list, index) },
                         onBack = { navController.popBackStack() },
-                        showArtistInRows = true
+                        showArtistInRows = true,
+                        onTrackLongClick = onTrackLongClick
                     )
                 }
 
                 composable("settings") {
-                    SettingsScreen(onBack = { navController.popBackStack() })
+                    SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onTransferClick = { navController.navigate("transfer") }
+                    )
+                }
+
+                composable("transfer") {
+                    TransferScreen(tracks = tracks, onBack = { navController.popBackStack() })
                 }
 
                 composable("all_tracks") {
                     AllTracksScreen(
                         tracks = tracks,
                         onPlayTracks = { list, index -> onPlayTracks(list, index) },
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onTrackLongClick = onTrackLongClick
                     )
                 }
 
@@ -158,7 +171,8 @@ fun MusicNavHost(
                         onTrackClick = { list, index -> onPlayTracks(list, index) },
                         onBack = { navController.popBackStack() },
                         subtitle = null,
-                        showArtistInRows = true
+                        showArtistInRows = true,
+                        onTrackLongClick = onTrackLongClick
                     )
                 }
             }
@@ -170,6 +184,7 @@ fun MusicNavHost(
                 Modifier
                     .fillMaxWidth()
                     .height(PlayerSheetHeaderHeight)
+                    .background(Color.Black)
             )
         }
 
@@ -182,6 +197,10 @@ fun MusicNavHost(
                 modifier = Modifier.onSizeChanged { onBottomBarHeightChanged(it.height) }
             )
         }
+    }
+
+    trackToSend?.let { track ->
+        SendTrackDialog(track = track, onDismiss = { trackToSend = null })
     }
 }
 

@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,17 +11,17 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import android.view.WindowManager
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -31,8 +29,11 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.example.chat.settings.SettingsStore
+import com.example.chat.transfer.TransferManager
 import com.example.chat.ui.*
 import com.google.common.util.concurrent.ListenableFuture
+import java.io.File
+import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -41,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
 
     private var artists: List<ArtistItem> by mutableStateOf(emptyList())
+    private var allTracks: List<Track> by mutableStateOf(emptyList())
     private var tracks: List<Track> by mutableStateOf(emptyList())
     private var favoriteTracks: List<Track> by mutableStateOf(emptyList())
     private var nowPlaying: NowPlaying? by mutableStateOf(null)
@@ -49,6 +51,10 @@ class MainActivity : AppCompatActivity() {
     private var shuffle: Boolean by mutableStateOf(false)
     private var repeatMode: Int by mutableIntStateOf(Player.REPEAT_MODE_OFF)
     private var favoriteUri: String? by mutableStateOf<String?>(null)
+    private var artistLanguages: Map<String, TrackLanguage> by mutableStateOf(emptyMap())
+    private val artistLookupAttempted = mutableSetOf<String>()
+    private val artistLookupLock = Any()
+    private var artworkFetcher: InternetArtworkFetcher? = null
     private val metadataCache = mutableMapOf<String, MediaMetadata>()
     private var playRequestId = 0
 
@@ -82,26 +88,18 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SettingsStore.init(this) // вызвать один раз до setContent
-
-        // Фон рисуем под системными панелями, чтобы градиент шёл от самого верха до низа.
-        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val darkBars = when (SettingsStore.theme) {
-            "light" -> false
-            "dark" -> true
-            else -> systemDark
-        }
-        val transparent = Color.TRANSPARENT
-        enableEdgeToEdge(
-            statusBarStyle = if (darkBars) SystemBarStyle.dark(transparent)
-            else SystemBarStyle.light(transparent, transparent),
-            navigationBarStyle = if (darkBars) SystemBarStyle.dark(transparent)
-            else SystemBarStyle.light(transparent, transparent)
-        )
+        artistLanguages = OnlineArtistLanguage.loadCached(this)
+        artworkFetcher = InternetArtworkFetcher(this)
 
         setContent {
             AppTheme {
                 LaunchedEffect(SettingsStore.frameRate) {
                     applyFrameRate(SettingsStore.frameRate)
+                }
+
+                val configuration = LocalConfiguration.current
+                LaunchedEffect(SettingsStore.language, configuration) {
+                    applyLanguageFilter()
                 }
 
                 val sheetState = rememberPlayerSheetState()
@@ -117,21 +115,16 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 Box(Modifier.fillMaxSize()) {
-                    AppBackground(
-                        coverUri = nowPlaying?.artworkUri,
-                        coverData = nowPlaying?.artworkData
-                    ) {
-                        MusicNavHost(
-                            artists = artists,
-                            tracks = tracks,
-                            nowPlaying = nowPlaying,
-                            onShuffle = { onShuffle() },
-                            onPlayPause = { onPlayPause() },
-                            onPlayTracks = playAndOpen,
-                            favoriteTracks = favoriteTracks,
-                            onBottomBarHeightChanged = { bottomBarHeightPx = it }
-                        )
-                    }
+                    MusicNavHost(
+                        artists = artists,
+                        tracks = tracks,
+                        nowPlaying = nowPlaying,
+                        onShuffle = { onShuffle() },
+                        onPlayPause = { onPlayPause() },
+                        onPlayTracks = playAndOpen,
+                        favoriteTracks = favoriteTracks,
+                        onBottomBarHeightChanged = { bottomBarHeightPx = it }
+                    )
 
                     val current = nowPlaying
                     if (current != null) {
@@ -145,7 +138,8 @@ class MainActivity : AppCompatActivity() {
                                         Avatar(
                                             size = 52.dp,
                                             artworkUri = current.artworkUri,
-                                            artworkData = current.artworkData
+                                            artworkData = current.artworkData,
+                                            name = current.artist
                                         )
                                     },
                                     onPlayPause = { onPlayPause() },
@@ -184,10 +178,16 @@ class MainActivity : AppCompatActivity() {
                             state = sheetState
                         )
                     }
+
+                    val incoming = TransferManager.pendingIncoming
+                    if (incoming != null) {
+                        IncomingTransferDialog(incoming)
+                    }
                 }
             }
         }
 
+        TransferManager.start(this) { refreshLibrary() }
         connectPlayer()
         askNotificationPermission()
         askAudioPermission()
@@ -212,7 +212,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        TransferManager.stop()
         mainHandler.removeCallbacksAndMessages(null)
+        artworkFetcher?.shutdown()
+        artworkFetcher = null
         controller?.removeListener(playerListener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -247,6 +250,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun askAudioPermission() {
+        // На старых Android приём треков пишет в общую папку Music/BADPLAYER.
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            if (!audioPermissionRequested) {
+                audioPermissionRequested = true
+                audioPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+            return
+        }
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
             refreshLibrary()
@@ -258,14 +271,132 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLibrary() {
         thread(name = "load-media-store") {
-            val loadedTracks = loadTracks(this)
-            val grouped = loadedTracks
-                .groupBy { it.artist.ifBlank { "<unknown>" } }
-                .map { (name, list) -> ArtistItem(name = name, songCount = list.size, artworkUri = list.firstNotNullOfOrNull { it.artworkUri } ?: list.firstOrNull { it.url.isNotBlank() }?.url) }
-                .sortedBy { it.name.lowercase() }
+            val loadedTracks = loadTracks(this).map { track ->
+                // MediaStore иногда отдаёт битый адрес обложки альбома — проверяем,
+                // иначе картинка не появится и интернет-обложка не загрузится.
+                val validArtwork = track.artworkUri?.takeIf { artworkReadable(it) }
+                if (validArtwork == null) {
+                    track.copy(artworkUri = InternetArtworkFetcher.cachedUri(this, track))
+                } else {
+                    track.copy(artworkUri = validArtwork)
+                }
+            }
             runOnUiThread {
-                tracks = loadedTracks
-                artists = grouped
+                allTracks = loadedTracks
+                applyLanguageFilter()
+            }
+        }
+    }
+
+    private fun artworkReadable(uriString: String): Boolean {
+        if (uriString.isBlank()) return false
+        val uri = Uri.parse(uriString)
+        if (uri.scheme == "file") {
+            return uri.path?.let { File(it).isFile } == true
+        }
+        if (!uriString.contains("/albumart/")) return true
+        return try {
+            contentResolver.openInputStream(uri)?.use { it.read() } != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Показывает только треки, подходящие под язык интерфейса. */
+    private fun applyLanguageFilter() {
+        val language = effectiveLanguage()
+        val visibleTracks = allTracks.filter { isTrackVisibleForLanguage(it, language, artistLanguages) }
+        tracks = visibleTracks
+        artists = visibleTracks
+            .groupBy { it.artist.ifBlank { "<unknown>" } }
+            .map { (name, list) -> ArtistItem(name = name, songCount = list.size, artworkUri = list.firstNotNullOfOrNull { it.artworkUri } ?: list.firstOrNull { it.url.isNotBlank() }?.url) }
+            .sortedBy { it.name.lowercase() }
+        refreshFavorites()
+        if (language == "ru" || language == "uk") {
+            requestArtistLanguages()
+            requestArtwork(visibleTracks)
+        }
+    }
+
+    private fun effectiveLanguage(): String = when (val selected = SettingsStore.language) {
+        "system" -> ConfigurationCompat.getLocales(resources.configuration).get(0)?.language
+            ?: Locale.getDefault().language
+        "ru-XC" -> "ru"
+        else -> selected
+    }
+
+    /** Дозапрашивает у Wikidata страну/язык исполнителей, которых нет в кэше. */
+    private fun requestArtistLanguages() {
+        val pending = LinkedHashMap<String, String>()
+        for (track in allTracks) {
+            val rawArtist = track.artist
+            if (isUnknownArtist(rawArtist)) continue
+            val variants = listOf(repairMojibake(rawArtist).trim(), primaryArtistName(rawArtist).trim())
+                .filter { it.isNotBlank() }
+                .distinctBy { normalizeArtistName(it) }
+            for (name in variants) {
+                if (detectTextLanguage(name) != TrackLanguage.NEUTRAL) continue
+                val key = normalizeArtistName(name)
+                if (key.isBlank()) continue
+                val cachedLanguage = artistLanguages[key]
+                if (cachedLanguage != null && cachedLanguage != TrackLanguage.NEUTRAL) continue
+                if (cachedLanguage == TrackLanguage.NEUTRAL &&
+                    OnlineArtistLanguage.isDeezerTried(this, key)
+                ) continue
+                pending.putIfAbsent(key, name)
+            }
+        }
+        if (pending.isEmpty()) return
+
+        val fresh = synchronized(artistLookupLock) {
+            pending.entries.filter { it.key !in artistLookupAttempted }.also { entries ->
+                entries.forEach { artistLookupAttempted.add(it.key) }
+            }
+        }
+        if (fresh.isEmpty()) return
+        val names = fresh.map { it.value }
+        thread(name = "artist-language-lookup") {
+            val resolved = try {
+                OnlineArtistLanguage.lookupAndCache(this, names)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val deezerResult = try {
+                OnlineArtistLanguage.lookupViaDeezer(this, names)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val merged = resolved + deezerResult
+            if (merged.isEmpty()) return@thread
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                artistLanguages = artistLanguages + merged
+                applyLanguageFilter()
+            }
+        }
+    }
+
+    /** Догружает обложки для видимых треков без картинки. */
+    private fun requestArtwork(tracksToLoad: List<Track>) {
+        val fetcher = artworkFetcher ?: return
+        android.util.Log.d("BADPLAYER", "requestArtwork: ${tracksToLoad.size}, missing=${tracksToLoad.count { it.artworkUri.isNullOrBlank() }}")
+        for (track in tracksToLoad) {
+            if (!track.artworkUri.isNullOrBlank()) continue
+            fetcher.fetch(track) { artworkUri ->
+                runOnUiThread {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    if (allTracks.none { it.url == track.url && it.artworkUri.isNullOrBlank() }) {
+                        return@runOnUiThread
+                    }
+                    allTracks = allTracks.map {
+                        if (it.url == track.url && it.artworkUri.isNullOrBlank()) {
+                            it.copy(artworkUri = artworkUri)
+                        } else {
+                            it
+                        }
+                    }
+                    applyLanguageFilter()
+                }
             }
         }
     }
@@ -390,7 +521,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val md = metadataCache[item.mediaId]
-        val track = tracks.firstOrNull { it.url == item.mediaId }
+        val track = allTracks.firstOrNull { it.url == item.mediaId }
         nowPlaying = NowPlaying(
             title = md?.title?.toString()?.takeIf { it.isNotBlank() }
                 ?: track?.name?.takeIf { it.isNotBlank() }

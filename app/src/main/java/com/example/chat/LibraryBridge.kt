@@ -22,7 +22,8 @@ class LibraryBridge(private val ctx: Context) {
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DATE_ADDED
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.DISPLAY_NAME
         )
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val sort = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
@@ -38,6 +39,7 @@ class LibraryBridge(private val ctx: Context) {
                 val albumIdCol = c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
                 val durCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val dateAddedCol = c.getColumnIndex(MediaStore.Audio.Media.DATE_ADDED)
+                val displayNameCol = c.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
                 while (c.moveToNext()) {
                     val id = c.getLong(idCol)
                     val albumId = if (albumIdCol >= 0 && !c.isNull(albumIdCol)) c.getLong(albumIdCol) else -1L
@@ -54,13 +56,14 @@ class LibraryBridge(private val ctx: Context) {
                         put("addedDate", if (dateAddedCol >= 0 && !c.isNull(dateAddedCol)) c.getLong(dateAddedCol) else 0L)
                         put("url", ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString())
                         put("artworkUri", artworkUri)
+                        put("fileName", if (displayNameCol >= 0) c.getString(displayNameCol) ?: "" else "")
                     })
                 }
             }
         } catch (_: Exception) {
             // Нет разрешения или ошибка MediaStore — пустой список, UI покажет fallback.
         }
-        Log.d("BadPlayer", "AndroidLibrary.tracks -> ${arr.length()}")
+        Log.d("BADPLAYER", "AndroidLibrary.tracks -> ${arr.length()}")
         return arr.toString()
     }
 }
@@ -72,7 +75,8 @@ data class Track(
     val duration: Long,
     val url: String,
     val artworkUri: String?,
-    val addedDate: Long = 0L
+    val addedDate: Long = 0L,
+    val fileName: String = ""
 )
 
 fun loadTracks(ctx: Context): List<Track> {
@@ -88,7 +92,8 @@ fun loadTracks(ctx: Context): List<Track> {
                     duration = o.optLong("duration", 0L),
                     url = o.optString("url", ""),
                     artworkUri = o.optString("artworkUri", "").takeIf { it.isNotBlank() },
-                    addedDate = o.optLong("addedDate", 0L)
+                    addedDate = o.optLong("addedDate", 0L),
+                    fileName = o.optString("fileName", "")
                 )
             )
         }
