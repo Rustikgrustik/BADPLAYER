@@ -11,7 +11,7 @@ android {
         applicationId = "com.example.chat"
         minSdk = 21
         targetSdk = 34
-        versionCode = 8
+        versionCode = 9
         versionName = "1.2"
     }
 
