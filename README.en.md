@@ -21,16 +21,17 @@ Dark purple theme, glassmorphism cards and a background made from the current tr
 
 ## Features
 
-- Local music library: artists, albums, all tracks, search and favorites.
-- Background playback via `MediaSessionService` (Media3 ExoPlayer).
-- Hi-Fi mode: bit-perfect output, USB DAC support, codec, sample rate and bitrate display.
-- Crossfade, ReplayGain and equalizer (disabled in Hi-Fi mode).
-- Artwork: embedded in audio files, separate album covers, 16 MB cache; a colored letter placeholder when no artwork is available.
-- Blurred artwork background on Android 12+ with a purple overlay for readability.
-- Built-in Ladybird browser powered by [kleops9/ladybird-android](https://github.com/kleops9/ladybird-android) (Vedalia): opens as a separate screen over the player, and Back returns to the player.
-- Collapsible bottom navigation bar and a compact section menu.
-- Interface languages: Russian, Ukrainian, English and Old Russian.
-- Theme, frame rate, blur, corner radius, player theme and other settings.
+- **Local music library:** artists, albums, all tracks, favorites, and library search.
+- **Playback:** background player via `MediaSessionService` (Media3 ExoPlayer), queue, shuffle/repeat, mini player and full-screen player sheet.
+- **Player UI:** candle-style progress bar (can be switched back to a normal slider), volume slider, playback controls, track navigation.
+- **Artwork and background:** embedded audio artwork, online artist/album artwork lookup, cache; when artwork is missing a colored letter avatar is shown. The background adapts to the current track artwork (blur on Android 12+).
+- **UI-language track filter:** when the UI language is Russian/Ukrainian, tracks in the other language (RU↔UA) are hidden while neutral/English tracks remain visible. Artist language is detected locally and refined online (Wikidata/Deezer, cached).
+- **Wi-Fi track transfer:** device discovery on the same network, manual IP input, and sending selected tracks from the Transfer screen. Incoming transfers show a notification and an Accept/Decline dialog (LocalSend-style); accepted tracks are saved to `Music/BADPLAYER`.
+- **Quick track sharing:** long-press a track in an album, artist list, favorites, or All Tracks to send it to another device.
+- **Built-in Ladybird browser:** engine from [kleops9/ladybird-android](https://github.com/kleops9/ladybird-android) (Vedalia), opens as a separate screen over the player, Back returns to the player. Requires Android 11+ and `arm64-v8a`.
+- **Interface:** dark theme, bottom navigation (can be hidden), corner radius/blur/scrollbar/frame rate settings, player theme.
+- **Interface languages:** Russian, Ukrainian, English, Old Russian.
+- **Secret chat (hidden feature):** holding the **Shuffle** button on the home screen for 5 seconds opens a password-protected entry. The password is stored locally as a hash. Inside is a chat powered by the DeepSeek API (bring your own API key); chat history is stored only on the device.
 
 ## Requirements
 
@@ -74,8 +75,13 @@ app/src/main/
 │   ├── MainActivity.kt          # UI, MediaController connection, library
 │   ├── PlaybackService.kt       # background playback, Hi-Fi, effects
 │   ├── LibraryBridge.kt         # local media library reader
+│   ├── InternetArtworkFetcher.kt # online artwork lookup
+│   ├── OnlineArtistLanguage.kt  # online artist-language detection
+│   ├── TrackLanguage.kt         # track language filter
+│   ├── secret/                  # secret chat (password, DeepSeek API, history)
 │   ├── settings/                # settings and SharedPreferences
-│   └── ui/                      # Compose screens, player, artwork
+│   ├── transfer/                # Wi-Fi track transfer (discovery/HTTP)
+│   └── ui/                      # Compose screens, player, artwork, browser
 ├── java/org/serenityos/ladybird/ # Android port of Ladybird (Vedalia)
 ├── jniLibs/arm64-v8a/            # Ladybird engine native libraries
 └── assets/ladybird-assets.zip    # engine web resources
