@@ -31,7 +31,6 @@ Dark purple theme, glassmorphism cards and a background made from the current tr
 - **Built-in Ladybird browser:** engine from [kleops9/ladybird-android](https://github.com/kleops9/ladybird-android) (Vedalia), opens as a separate screen over the player, Back returns to the player. Requires Android 11+ and `arm64-v8a`.
 - **Interface:** dark theme, bottom navigation (can be hidden), corner radius/blur/scrollbar/frame rate settings, player theme.
 - **Interface languages:** Russian, Ukrainian, English, Old Russian.
-- **Secret chat (hidden feature):** holding the **Shuffle** button on the home screen for 5 seconds opens a password-protected entry. The password is stored locally as a hash. Inside is a chat powered by the DeepSeek API (bring your own API key); chat history is stored only on the device.
 
 ## Requirements
 
@@ -78,7 +77,6 @@ app/src/main/
 │   ├── InternetArtworkFetcher.kt # online artwork lookup
 │   ├── OnlineArtistLanguage.kt  # online artist-language detection
 │   ├── TrackLanguage.kt         # track language filter
-│   ├── secret/                  # secret chat (password, DeepSeek API, history)
 │   ├── settings/                # settings and SharedPreferences
 │   ├── transfer/                # Wi-Fi track transfer (discovery/HTTP)
 │   └── ui/                      # Compose screens, player, artwork, browser

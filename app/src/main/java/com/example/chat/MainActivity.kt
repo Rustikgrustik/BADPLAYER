@@ -88,7 +88,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SettingsStore.init(this) // вызвать один раз до setContent
-        com.example.chat.secret.SecretStore.init(this)
         artistLanguages = OnlineArtistLanguage.loadCached(this)
         artworkFetcher = InternetArtworkFetcher(this)
 

@@ -82,8 +82,6 @@ fun ArtistsScreen(
     var showSecretFeature by remember { mutableStateOf(false) }
     var resumeMusicAfterSecret by remember { mutableStateOf(false) }
     var showNavMenu by remember { mutableStateOf(false) }
-    var showPasswordDialog by remember { mutableStateOf(false) }
-    var showSecretChat by remember { mutableStateOf(false) }
     val isUkrainian = currentLanguageCode() == "uk"
 
     AppBackground(
@@ -153,11 +151,20 @@ fun ArtistsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SecretShuffleButton(
-                    onShuffle = onShuffle,
-                    onSecretUnlock = { showPasswordDialog = true },
-                    modifier = Modifier.weight(1f)
-                )
+                FilledTonalButton(
+                    onClick = onShuffle,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    Icon(Icons.Default.Shuffle, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.shuffle),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 FilledTonalButton(
                     onClick = onBrowserClick,
                     modifier = Modifier.weight(1f),
@@ -210,20 +217,6 @@ fun ArtistsScreen(
                 }
             }
         )
-    }
-
-    if (showPasswordDialog) {
-        SecretAccessDialog(
-            onDismiss = { showPasswordDialog = false },
-            onUnlocked = {
-                showPasswordDialog = false
-                showSecretChat = true
-            }
-        )
-    }
-
-    if (showSecretChat) {
-        SecretChatDialog(onDismiss = { showSecretChat = false })
     }
 }
 
